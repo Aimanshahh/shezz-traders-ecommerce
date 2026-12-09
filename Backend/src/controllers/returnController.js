@@ -411,7 +411,7 @@ export async function openReturnCase(req, res, next) {
         meta: { returnCase: String(created._id), invoice: sale.invoiceNumber },
         performedBy: req.admin?._id || null,
         performedByName: adminName(req),
-      })), { session })
+      })), { session, ordered: true })
     })
     res.status(201).json({ ok: true, returnCase: created })
   } catch (err) {
@@ -626,7 +626,7 @@ export async function resolveReturnCase(req, res, next) {
       returnCase.resolvedBy = req.admin?._id || null
       returnCase.resolvedByName = adminName(req)
       await returnCase.save({ session })
-      await DeviceHistory.create(historyRows, { session })
+      await DeviceHistory.create(historyRows, { session, ordered: true })
       updated = returnCase
     })
     res.json({ ok: true, returnCase: updated })
@@ -675,7 +675,7 @@ export async function cancelReturnCase(req, res, next) {
         meta: { returnCase: String(returnCase._id) },
         performedBy: req.admin?._id || null,
         performedByName: adminName(req),
-      })), { session })
+      })), { session, ordered: true })
       updated = returnCase
     })
     res.json({ ok: true, returnCase: updated })
