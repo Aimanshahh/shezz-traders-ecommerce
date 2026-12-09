@@ -1,3 +1,5 @@
+import { caseItems, refundLines } from './returnItems.js'
+
 const round2 = (n) => Math.round(n * 100) / 100
 
 export const outstandingOf = (sale) =>
@@ -9,6 +11,15 @@ export const outstandingOf = (sale) =>
       (sale.discountLater || 0) +
       (sale.refundedAmount || 0)
   )
+
+// How much cash may go back to the customer for a return credit of `credit`.
+// The credit first reduces what the customer still owes on the invoice; only the part
+// that leaves them overpaid can be paid out, and never more than was actually collected.
+export const cashRefundLimit = (sale, credit) => {
+  const collected = round2(sale.amountPaid + (sale.paidLater || 0) - (sale.refundedAmount || 0))
+  const overpaid = round2(credit - outstandingOf(sale))
+  return Math.max(0, round2(Math.min(credit, collected, overpaid)))
+}
 
 export const METHOD_LABELS = {
   cash: 'Cash',
@@ -107,6 +118,11 @@ export function buildEntries(sales, payments, returnCases = []) {
   })
 
   returnCases.forEach((c) => {
+    // Only the devices that were actually credited are named on the statement.
+    const items = caseItems(c)
+    const credited = items.filter((i) => i.resolution === 'refund' && i.creditAmount > 0)
+    const named = (credited.length ? credited : items).map((i) => i.imei)
+    const devicesText = named.length > 1 ? `${named.length} devices (${named.join(', ')})` : named[0] || c.imei
     if (c.creditAmount > 0) {
       entries.push({
         date: c.resolvedAt,
@@ -115,24 +131,25 @@ export function buildEntries(sales, payments, returnCases = []) {
         type: 'credit_note',
         ref: c.caseNumber,
         saleId: c.sale,
-        description: `Return credit for ${c.invoiceNumber} · ${c.imei}`,
+        description: `Return credit for ${c.invoiceNumber} · ${devicesText}`,
         debit: 0,
         credit: c.creditAmount,
       })
     }
-    if (c.refundAmount > 0) {
+    // One line per refund method, so a refund paid part in cash and part by bank shows both.
+    refundLines(c).forEach((line, index) => {
       entries.push({
         date: c.resolvedAt,
         createdAt: c.updatedAt,
-        order: 3,
+        order: 3 + index / 100,
         type: 'refund',
         ref: c.caseNumber,
         saleId: c.sale,
-        description: `Refund issued for ${c.invoiceNumber} · ${c.imei}`,
-        debit: c.refundAmount,
+        description: `Refund issued (${METHOD_LABELS[line.method] || line.method}) for ${c.invoiceNumber} · ${devicesText}`,
+        debit: line.amount,
         credit: 0,
       })
-    }
+    })
   })
 
   entries.sort(

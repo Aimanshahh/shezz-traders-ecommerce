@@ -3,6 +3,7 @@ import cors from 'cors'
 import dotenv from 'dotenv'
 import { connectDB } from './src/config/db.js'
 import { seedAdmin } from './src/utils/seedAdmin.js'
+import { migrateReturnCases } from './src/utils/migrateReturnCases.js'
 import productRoutes from './src/routes/products.js'
 import categoryRoutes from './src/routes/categories.js'
 import authRoutes from './src/routes/auth.js'
@@ -121,6 +122,8 @@ const start = async () => {
   try {
     await connectDB()
     await seedAdmin()
+    // Old single-device return cases become one-device lists. Never blocks startup.
+    await migrateReturnCases().catch((err) => console.error('⚠️ Return case upgrade skipped:', err.message))
     app.listen(PORT, () => {
       console.log(`\n🚀 Server running on http://localhost:${PORT}`)
       console.log(`   Environment: ${process.env.NODE_ENV || 'development'}`)

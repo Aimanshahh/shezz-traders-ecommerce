@@ -985,7 +985,7 @@ export async function rollbackHistoricalImport(req, res, next) {
 
     const [transfer, returnCase, laterItem] = await Promise.all([
       Transfer.exists({ device: { $in: deviceIds } }),
-      ReturnCase.exists({ device: { $in: deviceIds } }),
+      ReturnCase.exists({ $or: [{ device: { $in: deviceIds } }, { 'items.device': { $in: deviceIds } }] }),
       SaleItem.findOne({
         device: { $in: deviceIds },
         ...(saleIds.length ? { sale: { $nin: saleIds } } : {}),

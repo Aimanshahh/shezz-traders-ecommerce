@@ -35,7 +35,7 @@ export async function getAdminOverview(req, res, next) {
       Product.find({ stock: { $lte: 5 } }).select('name stock').sort({ stock: 1, name: 1 }).limit(6).lean(),
       Product.countDocuments({ stock: { $lte: 5 } }),
       Device.aggregate([{ $group: { _id: '$status', count: { $sum: 1 } } }]),
-      ReturnCase.find({ status: 'open' }).select('caseNumber imei invoiceNumber holderName openedAt').sort({ openedAt: 1 }).limit(6).lean(),
+      ReturnCase.find({ status: 'open' }).select('caseNumber imei itemCount invoiceNumber holderName openedAt').sort({ openedAt: 1 }).limit(6).lean(),
       ReturnCase.countDocuments({ status: 'open' }),
       Warranty.find({ status: 'active', endDate: { $gte: now, $lte: warrantyLimit } })
         .populate('device', 'imei')
@@ -53,7 +53,7 @@ export async function getAdminOverview(req, res, next) {
         type: 'return',
         severity: 'warning',
         title: `${c.caseNumber} needs resolution`,
-        detail: `${c.imei} · ${c.holderName || 'Customer'} · invoice ${c.invoiceNumber}`,
+        detail: `${c.imei}${c.itemCount > 1 ? ` +${c.itemCount - 1} more` : ''} · ${c.holderName || 'Customer'} · invoice ${c.invoiceNumber}`,
         to: `/admin/returns/${c._id}`,
       })),
       ...expiringWarranties.map((w) => ({
@@ -325,7 +325,18 @@ export async function getAdminReport(req, res, next) {
           count: { $sum: 1 },
           credits: { $sum: '$creditAmount' },
           refunds: { $sum: '$refundAmount' },
-          replacements: { $sum: { $cond: [{ $eq: ['$resolution', 'replacement'] }, 1, 0] } },
+          // Counted per device, since one case can replace some devices and refund others.
+          replacements: {
+            $sum: {
+              $size: {
+                $filter: {
+                  input: { $ifNull: ['$items', []] },
+                  as: 'item',
+                  cond: { $eq: ['$$item.resolution', 'replacement'] },
+                },
+              },
+            },
+          },
         } },
       ]),
       Sale.aggregate([

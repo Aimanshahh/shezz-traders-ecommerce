@@ -231,7 +231,10 @@ export async function getDevice(req, res, next) {
       .lean()
     const info = await saleInfoFor([device._id])
     const chain = await chainFor(device._id)
-    const openCase = await ReturnCase.findOne({ device: device._id, status: 'open' }).select('caseNumber').lean()
+    const openCase = await ReturnCase.findOne({
+      status: 'open',
+      $or: [{ 'items.device': device._id }, { device: device._id }],
+    }).select('caseNumber').lean()
     let holder = device.holder || null
     if (!holder && chain.length) {
       const last = chain[chain.length - 1]

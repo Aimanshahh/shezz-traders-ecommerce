@@ -102,9 +102,9 @@ export default function AdminReturns({ shell = ADMIN_SHELL }) {
                   <Box key={item._id} component={RouterLink} to={`${base}/returns/${item._id}`} sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr auto', md: '1fr 1.2fr 1fr 1.4fr 1fr 120px' }, gap: 2, alignItems: 'center', px: 2.5, py: 1.75, borderTop: '1px solid', borderColor: 'divider', textDecoration: 'none', color: 'inherit', '&:hover': { bgcolor: 'action.hover' } }}>
                     <Box>
                       <Typography sx={{ fontFamily: 'monospace', fontWeight: 700, color: 'info.main' }}>{item.caseNumber}</Typography>
-                      <Typography sx={{ display: { xs: 'block', md: 'none' }, fontSize: '0.76rem', color: 'text.secondary' }}>{item.imei} · {item.invoiceNumber}</Typography>
+                      <Typography sx={{ display: { xs: 'block', md: 'none' }, fontSize: '0.76rem', color: 'text.secondary' }}>{item.imei}{item.itemCount > 1 ? ` +${item.itemCount - 1} more` : ''} · {item.invoiceNumber}</Typography>
                     </Box>
-                    <Typography sx={{ display: { xs: 'none', md: 'block' }, fontFamily: 'monospace', fontSize: '0.84rem' }}>{item.imei}<Typography component="span" sx={{ display: 'block', fontFamily: 'inherit', fontSize: '0.72rem', color: 'text.secondary' }}>{item.productName}</Typography></Typography>
+                    <Typography sx={{ display: { xs: 'none', md: 'block' }, fontFamily: 'monospace', fontSize: '0.84rem' }}>{item.imei}<Typography component="span" sx={{ display: 'block', fontFamily: 'inherit', fontSize: '0.72rem', color: 'text.secondary' }}>{item.itemCount > 1 ? `+${item.itemCount - 1} more devices` : item.productName}</Typography></Typography>
                     <Typography sx={{ display: { xs: 'none', md: 'block' }, fontFamily: 'monospace', fontSize: '0.84rem' }}>{item.invoiceNumber}</Typography>
                     <Typography sx={{ display: { xs: 'none', md: 'block' }, fontSize: '0.84rem' }}>{item.holderName || item.customer?.name || '—'}</Typography>
                     <Typography sx={{ display: { xs: 'none', md: 'block' }, fontSize: '0.82rem', color: 'text.secondary' }}>{fmtDate(item.openedAt)}</Typography>
