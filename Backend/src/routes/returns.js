@@ -4,7 +4,7 @@ import {
   cancelReturnCase,
   getReturnCase,
   listReturnCases,
-  lookupReturnDevice,
+  lookupReturnDevices,
   openReturnCase,
   resolveReturnCase,
 } from '../controllers/returnController.js'
@@ -15,7 +15,7 @@ router.use(protect)
 // Salespeople log warranty claims and returns at the counter, so intake and tracking
 // are open to any signed-in account. Settling a case refunds money or reassigns stock,
 // which stays with an administrator.
-router.get('/lookup', lookupReturnDevice)
+router.post('/lookup', lookupReturnDevices)
 router.get('/', listReturnCases)
 router.post('/', openReturnCase)
 router.get('/:id', getReturnCase)

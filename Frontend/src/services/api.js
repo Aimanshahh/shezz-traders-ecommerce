@@ -498,9 +498,13 @@ export async function deleteCustomer(id) {
   return request(`/customers/${id}`, { method: 'DELETE' })
 }
 
-export async function lookupReturnDevice(imei) {
-  const qs = new URLSearchParams({ imei }).toString()
-  return request(`/returns/lookup?${qs}`)
+// Looks up pasted or scanned IMEIs and box/carton codes. `saleId` keeps every device on
+// the invoice that the case already started with.
+export async function lookupReturnDevices(codes, saleId) {
+  return request('/returns/lookup', {
+    method: 'POST',
+    body: JSON.stringify({ codes, saleId: saleId || undefined }),
+  })
 }
 
 export async function getReturnCases(params = {}) {
@@ -511,7 +515,7 @@ export async function getReturnCases(params = {}) {
 
 export async function getReturnCase(id) {
   const data = await request(`/returns/${id}`)
-  return { ...data.returnCase, refundableLimit: data.refundableLimit }
+  return { ...data.returnCase, refundableLimit: data.refundableLimit, saleSummary: data.saleSummary }
 }
 
 export async function openReturnCase(payload) {
